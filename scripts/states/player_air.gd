@@ -14,7 +14,7 @@ var lock_right: bool = false
 
 var can_dive : bool = true
 
-@onready var timer_wall_jump : Timer = $TimerWallJump
+@onready var timer_wall_jump : Timer = get_node_or_null("TimerWallJump") as Timer
 @onready var state_machine: StateMachine = $".."
 
 
@@ -73,25 +73,29 @@ func jump() -> void:
 		player.velocity.y += player.jump_velocity
 	else: # reset momentum
 		player.velocity.y = player.jump_velocity
-	playback.travel('jump')
+	if playback:
+		playback.travel('jump')
 	
 func extra_jump() -> void:
 	if player.extra_jumps_count < player.max_jumps:
 		player.velocity.y = player.extra_jumps_velocity
-		playback.travel(air_jump)
+		if playback:
+			playback.travel(air_jump)
 		player.extra_jumps_count += 1
 
 func air_dive(horizontal_direction: float) -> void:
 	if can_dive:
 		player.velocity.x += player.dive_velocity * horizontal_direction * 10
-		playback.travel("dive")
+		if playback:
+			playback.travel("dive")
 		can_dive = false
 
 func wall_jump(horizontal_direction: float) -> void: 
 	jump()
 	player.velocity.x += -horizontal_direction * player.BASE_SPEED
 	do_wall_jump = true
-	timer_wall_jump.start(1)
+	if timer_wall_jump:
+		timer_wall_jump.start(1)
 	if horizontal_direction > 0:
 		lock_left = true
 	if horizontal_direction < 0:

@@ -18,30 +18,31 @@ var gravity : float = ProjectSettings.get_setting("physics/2d/default_gravity")
 var fall_gravity : float = gravity * 1.5
 
 # SPRITE
-@onready var animation_player_custom: AnimationPlayer = $AnimationPlayerCustom
-@onready var sprite_torso: Sprite2D = $Sprites/PointTorso/SpriteTorso
-@onready var point_arm_far: Node2D = $Sprites/PointArmFar
-@onready var point_head: Node2D = $Sprites/PointHead
-@onready var point_arm_near: Node2D = $Sprites/PointArmNear
-@onready var point_legs: Node2D = $Sprites/PointLegs
-@onready var sprite_heads: Sprite2D = $Sprites/PointHead/SpriteHeads
+@onready var animation_player_custom: AnimationPlayer = get_node_or_null("AnimationPlayerCustom") as AnimationPlayer
+@onready var sprite_torso: Sprite2D = get_node_or_null("Sprites/PointTorso/SpriteTorso") as Sprite2D
+@onready var point_arm_far: Node2D = get_node_or_null("Sprites/PointArmFar") as Node2D
+@onready var point_head: Node2D = get_node_or_null("Sprites/PointHead") as Node2D
+@onready var point_arm_near: Node2D = get_node_or_null("Sprites/PointArmNear") as Node2D
+@onready var point_legs: Node2D = get_node_or_null("Sprites/PointLegs") as Node2D
+@onready var sprite_heads: Sprite2D = get_node_or_null("Sprites/PointHead/SpriteHeads") as Sprite2D
 
 const sprite_head_pos: Array[int] = [2, -100]
 
-@onready var sprites: Node2D = $Sprites
+@onready var sprites: Node2D = get_node_or_null("Sprites") as Node2D
+@export var sprite_player: Sprite2D
 
 
 # collision
-@onready var collision_shape : CollisionShape2D = $CollisionShape
-@onready var collision_shape_hitbox : CollisionShape2D = $Hitbox/CollisionShapeHitbox
+@onready var collision_shape : CollisionShape2D = get_node_or_null("CollisionShape") as CollisionShape2D
+@onready var collision_shape_hitbox : CollisionShape2D = get_node_or_null("Hitbox/CollisionShapeHitbox") as CollisionShape2D
 
 
-@onready var player_sprite_attack_box : Sprite2D = $PlayerHorizontalAttack/PlayerCollisionHorizontalAttack/PlayerSpriteAttackBox
-@onready var state_machine : StateMachine = $StateMachine
+@onready var player_sprite_attack_box : Sprite2D = get_node_or_null("PlayerHorizontalAttack/PlayerCollisionHorizontalAttack/PlayerSpriteAttackBox") as Sprite2D
+@onready var state_machine : StateMachine = get_node_or_null("StateMachine") as StateMachine
 
 # APENDAGES
-@onready var hand_main : Arm2D = $HandMain
-@onready var hand_off : Arm2D = $HandOff
+@onready var hand_main : Arm2D = get_node_or_null("HandMain") as Arm2D
+@onready var hand_off : Arm2D = get_node_or_null("HandOff") as Arm2D
 
 
 @export var knockback_power: int = 400
@@ -58,23 +59,26 @@ var dive_velocity : float = 400
 var wall_jump_velocity : float = 10000
 
 # HEALTH
-@onready var hurt_timer: Timer = $Timer
+@onready var hurt_timer: Timer = get_node_or_null("Timer") as Timer
 @export var max_health : int = 3
 @onready var current_health: int = max_health
 var is_hurt: bool = false
 
 # ATTACK
-@onready var player_collision_horizontal_attack : CollisionShape2D = $PlayerHorizontalAttack/PlayerCollisionHorizontalAttack
+@onready var player_collision_horizontal_attack : CollisionShape2D = get_node_or_null("PlayerHorizontalAttack/PlayerCollisionHorizontalAttack") as CollisionShape2D
 var is_attacking: bool = false
 
 
 signal facing_direction_changed(facing_right : bool)
 
 # animation player stuff
-@onready var animation_tree : AnimationTree = $AnimationTree
+@onready var animation_tree : AnimationTree = get_node_or_null("AnimationTree") as AnimationTree
 
 func _ready() -> void:
-	animation_tree.active = true
+	if sprite_player == null:
+		sprite_player = _find_body_sprite()
+	if animation_tree:
+		animation_tree.active = true
 	
 
 func _physics_process(_delta : float) -> void:
@@ -89,46 +93,43 @@ func _physics_process(_delta : float) -> void:
 	# emit_signal("facing_direction_changed", !sprite_player.flip_h)
 
 func update_animation(direction : Vector2) -> void:
-	animation_tree.set('parameters/Move/blend_position', direction.x)
+	if animation_tree:
+		animation_tree.set('parameters/Move/blend_position', direction.x)
 
 func update_facing_direction(_direction : Vector2) -> void:
 	var relative_position : Vector2 = global_position - get_global_mouse_position()
-	print(relative_position)
 	# Flip the Sprite
 	if relative_position.x > 0: # alt direction.x
-		print('x>0')
-		sprites.scale.x = -1
-		'''
-		sprite_torso.flip_h = true
-		# sprite_heads.flip_h = true
-		point_head.scale.x = -1
-		point_arm_far.scale.x = -1
-		point_arm_near.scale.x = -1
-		point_legs.scale.x = -1
-		sprite_heads.position.x = sprite_head_pos[1]
-		'''
+		_apply_facing(-1)
 		if hand_main:
 			hand_main.z_index  = 2
-			hand_off.z_index = -1
+			if hand_off:
+				hand_off.z_index = -1
 
-		player_collision_horizontal_attack.position.x = 15
+		if player_collision_horizontal_attack:
+			player_collision_horizontal_attack.position.x = 15
 	elif relative_position.x < 0:
-		print('x<0')
-		sprites.scale.x = 1
-		'''
-		sprite_torso.flip_h = false
-		# sprite_heads.flip_h = false
-		point_head.scale.x = 1
-		point_arm_far.scale.x = 1
-		point_arm_near.scale.x = 1
-		point_legs.scale.x = 1
-		sprite_heads.position.x = sprite_head_pos[0]
-		'''
+		_apply_facing(1)
 		if hand_main:
 			hand_main.z_index  = -1
-			hand_off.z_index = 2
+			if hand_off:
+				hand_off.z_index = 2
 		
-		player_collision_horizontal_attack.position.x = -15
+		if player_collision_horizontal_attack:
+			player_collision_horizontal_attack.position.x = -15
+
+func _apply_facing(facing_sign: int) -> void:
+	if sprites:
+		sprites.scale.x = facing_sign
+	elif sprite_player:
+		sprite_player.flip_h = facing_sign < 0
+
+func _find_body_sprite() -> Sprite2D:
+	for node_name in ["SpriteCowboy", "SpriteChicken", "SpriteCapsule"]:
+		var candidate := get_node_or_null(node_name)
+		if candidate is Sprite2D:
+			return candidate
+	return null
 	
 # don't remember if needed...
 func hurtByEnemy(area) -> void:
@@ -175,6 +176,8 @@ func update_collision_shape(r: float, h: float, r_deg: float, pos_y: int) -> voi
 	# standing = 7, 40, 0, -20
 	# crouching = 9, 20, 0, -10
 	# prone = 7, 38, 90, -7
+	if collision_shape == null or collision_shape_hitbox == null:
+		return
 	collision_shape.shape.radius = r
 	collision_shape_hitbox.shape.radius = r
 	collision_shape.shape.height = h
@@ -183,4 +186,3 @@ func update_collision_shape(r: float, h: float, r_deg: float, pos_y: int) -> voi
 	collision_shape_hitbox.rotation_degrees = r_deg
 	collision_shape.position = Vector2(0, pos_y)
 	collision_shape_hitbox.position = Vector2(0, pos_y)
-	pass	

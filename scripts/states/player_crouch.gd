@@ -2,9 +2,9 @@ extends StatePlayer
 class_name PlayerCrouch
 
 @export var jump_animation : String = "jump"
-@onready var sound_jump = $"../../SoundJump"
-@onready var timer = $Timer
-@onready var timer_jump_buffer = $TimerJumpBuffer
+@onready var sound_jump = get_node_or_null("../../SoundJump")
+@onready var timer = get_node_or_null("Timer")
+@onready var timer_jump_buffer = get_node_or_null("TimerJumpBuffer")
 @onready var state_machine = $".."
 
 var is_sliding : bool = false
@@ -24,7 +24,7 @@ func Physics_Update(delta: float) -> void:
 			Transitioned.emit(self, "Die")
 	
 	# LOST MOMENTUM
-	if player.velocity.length() == 0:
+	if timer and player.velocity.length() == 0:
 		timer.start(1)
 		
 	# STAND
@@ -36,7 +36,8 @@ func Physics_Update(delta: float) -> void:
 	if !player.is_on_floor() and player.on_ground == true:
 		# jump buffer
 		player.on_ground = false
-		timer_jump_buffer.start(jump_buffer_time)
+		if timer_jump_buffer:
+			timer_jump_buffer.start(jump_buffer_time)
 		
 	if Input.is_action_just_pressed("jump"):
 		# jump

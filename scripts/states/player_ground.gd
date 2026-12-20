@@ -2,10 +2,16 @@ extends StatePlayer
 class_name PlayerGround
 
 @export var jump_animation : String = "jump"
-@onready var sound_jump = $"../../SoundJump"
-@onready var timer = $Timer
-@onready var timer_jump_buffer = $TimerJumpBuffer
+@onready var sound_jump = _find_jump_sound()
+@onready var timer = get_node_or_null("Timer")
+@onready var timer_jump_buffer = get_node_or_null("TimerJumpBuffer")
 @onready var state_machine = $".."
+
+func _find_jump_sound() -> AudioStreamPlayer2D:
+	var sound := get_node_or_null("../../SoundJump") as AudioStreamPlayer2D
+	if sound:
+		return sound
+	return get_node_or_null("../../SoundChicken") as AudioStreamPlayer2D
 
 var is_sliding : bool = false
 
@@ -28,7 +34,7 @@ func Physics_Update(delta: float) -> void:
 			Transitioned.emit(self, "Die")
 	
 	# LOST MOMENTUM
-	if player.velocity.length() == 0:
+	if timer and player.velocity.length() == 0:
 		timer.start(1)
 		
 	# STAND
@@ -39,7 +45,8 @@ func Physics_Update(delta: float) -> void:
 	if !player.is_on_floor() and player.on_ground == true:
 		# jump buffer
 		player.on_ground = false
-		timer_jump_buffer.start(jump_buffer_time)
+		if timer_jump_buffer:
+			timer_jump_buffer.start(jump_buffer_time)
 		
 	if Input.is_action_just_pressed("jump"):
 		# jump
@@ -79,29 +86,36 @@ func Physics_Update(delta: float) -> void:
 	player.move_and_slide()
 		
 func jump()-> void:
-	if randi_range(0, 10) > 8:
+	if sound_jump and randi_range(0, 10) > 8:
 		sound_jump.play()
 	player.velocity.y = player.jump_velocity
-	playback.travel(jump_animation)
+	if playback:
+		playback.travel(jump_animation)
 	
 func dash() -> void:
 	player.speed += player.SPEED_INCREMENT
 	player.can_dash = false
-	timer.start(2)
-	playback.travel("dash")
+	if timer:
+		timer.start(2)
+	if playback:
+		playback.travel("dash")
 	
 func slide() -> void:
-	playback.travel("slide")
+	if playback:
+		playback.travel("slide")
 	player.can_dash = true
-	timer.stop() # cancle decelleration 
+	if timer:
+		timer.stop() # cancle decelleration 
 	is_sliding = true
 	
 func crouch() -> void:
-	playback.travel("crouch")
+	if playback:
+		playback.travel("crouch")
 	Transitioned.emit(self, "Crouch")
 
 func stand() -> void:
-	playback.travel("idle")
+	if playback:
+		playback.travel("idle")
 	is_sliding = false
 
 func _on_timer_timeout() -> void:
